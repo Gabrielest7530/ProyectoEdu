@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Mail, Lock, ArrowRight } from "lucide-react";
+import { BookOpen, Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +15,9 @@ const Login = () => {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRecovering, setIsRecovering] = useState(false);
 
   useEffect(() => {
     setEmail("");
@@ -26,9 +28,7 @@ const Login = () => {
     e.preventDefault();
 
     const dominiosPermitidos = ["@jaliscoedu.mx", "@sej.gob.mx", ".gob.mx", ".edu.mx"];
-    const esInstitucional = dominiosPermitidos.some((d) =>
-      email.toLowerCase().endsWith(d)
-    );
+    const esInstitucional = dominiosPermitidos.some((d) => email.toLowerCase().endsWith(d));
 
     if (!esInstitucional) {
       toast.error("Solo se permiten correos institucionales (@jaliscoedu.mx, @sej.gob.mx, .gob.mx o .edu.mx)");
@@ -54,6 +54,39 @@ const Login = () => {
     } catch (error) {
       toast.error("Error al iniciar sesión");
       setIsLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email) {
+      toast.error("Por favor, ingresa tu correo institucional");
+      return;
+    }
+
+    const dominiosPermitidos = ["@jaliscoedu.mx", "@sej.gob.mx", ".gob.mx", ".edu.mx"];
+    const esInstitucional = dominiosPermitidos.some((d) => email.toLowerCase().endsWith(d));
+
+    if (!esInstitucional) {
+      toast.error("Solo se permiten correos institucionales para recuperación");
+      return;
+    }
+
+    setIsRecovering(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+
+      toast.success("Correo de recuperación enviado. Revisa tu bandeja de entrada.");
+    } catch (error) {
+      toast.error("Error al enviar el correo de recuperación");
+    } finally {
+      setIsRecovering(false);
     }
   };
 
@@ -123,20 +156,42 @@ const Login = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password">Contraseña</Label>
+                <div className="flex justify-between items-center">
+                  <Label htmlFor="password">Contraseña</Label>
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={isRecovering}
+                    className="text-xs font-medium text-primary hover:underline focus:outline-none disabled:opacity-50"
+                  >
+                    {isRecovering ? "Enviando..." : "¿Olvidaste tu contraseña?"}
+                  </button>
+                </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="password"
                     name="password_real"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
-                    className="pl-10"
+                    className="pl-10 pr-10"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
+                    aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 
