@@ -12,6 +12,7 @@ import Dashboard from "./pages/Dashboard";
 import GenerarProyecto from "./pages/GenerarProyecto";
 import MisProyectos from "./pages/MisProyectos";
 import PromptGenerator from "./pages/PromptGenerator";
+import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 
 import { AuthProvider, ProtectedRoute } from "@/components/AuthProvider";
@@ -33,6 +34,7 @@ function App() {
                 <Route path="/" element={<Index />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/registro" element={<Registro />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
 
                 {/* Protected Routes */}
                 <Route
