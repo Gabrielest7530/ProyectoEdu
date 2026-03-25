@@ -1,24 +1,28 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { FileText, Clock, BookOpen, Users } from "lucide-react";
+import { FileText, Clock, BookOpen, Users, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AppLayout from "@/components/AppLayout";
 import { storage, Project } from "@/lib/storage";
+import { useAuth } from "@/components/AuthProvider";
 
 const Dashboard = () => {
   const [projects, setProjects] = useState<Project[]>([]);
+  const { user } = useAuth();
 
   useEffect(() => {
     // Cargar los proyectos reales al entrar al Dashboard
-    const savedProjects = storage.getProjects();
-    setProjects(savedProjects);
-  }, []);
+    if (user) {
+      const savedProjects = storage.getProjects(user.id);
+      setProjects(savedProjects);
+    }
+  }, [user]);
 
   const stats = [
     { label: "Proyectos Creados", value: projects.length.toString(), icon: BookOpen, color: "text-primary" },
     { label: "Tiempo Ahorrado", value: `~${projects.length * 3} hrs`, icon: Clock, color: "text-secondary" },
-    { label: "Compartidos", value: "0", icon: Users, color: "text-warm" },
+    { label: "Consumo Mensual", value: `${user ? storage.getCreationCountThisMonth(user.id) : 0} / 5`, icon: Zap, color: "text-warm" },
   ];
 
   return (

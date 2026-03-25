@@ -12,6 +12,7 @@ import ProjectPreview from "@/components/ProjectPreview";
 import { toast } from "sonner";
 import { generarProyectoDinamico } from "@/lib/projectEngine";
 import { storage } from "@/lib/storage";
+import { useAuth } from "@/components/AuthProvider";
 
 // --- Definiciones del Motor de Formulario ---
 const camposFormativos = [
@@ -72,6 +73,7 @@ function formReducer(state: State, action: Action): State {
 const GenerarProyecto = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedProject, setGeneratedProject] = useState<any>(null);
+  const { user } = useAuth();
 
   const [state, dispatch] = useReducer(formReducer, initialState);
 
@@ -94,6 +96,14 @@ const GenerarProyecto = () => {
       return;
     }
 
+    if (user) {
+      const proyectosGeneradosMes = storage.getCreationCountThisMonth(user.id);
+      if (proyectosGeneradosMes >= 5) {
+        toast.error("Límite mensual alcanzado: Solo puedes generar 5 proyectos por mes para evitar el mal uso de la aplicación.");
+        return;
+      }
+    }
+
     setIsGenerating(true);
     toast.info("Generando proyecto didáctico...");
 
@@ -102,7 +112,10 @@ const GenerarProyecto = () => {
         ...state
       });
 
-      storage.saveProject(project);
+      if (user) {
+        storage.saveProject(user.id, project);
+        storage.incrementCreationCount(user.id);
+      }
 
       setGeneratedProject(project);
       setIsGenerating(false);
@@ -139,8 +152,8 @@ const GenerarProyecto = () => {
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Nivel Educativo</Label>
-                  <Select 
-                    value={state.nivel} 
+                  <Select
+                    value={state.nivel}
                     onValueChange={(v) => {
                       console.log("Cambiando nivel a:", v);
                       updateField('nivel', v);
@@ -219,10 +232,20 @@ const GenerarProyecto = () => {
             </CardContent>
           </Card>
 
-          <Button onClick={handleGenerate} className="w-full gap-2" size="lg" disabled={isGenerating}>
-            {isGenerating ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
-            {isGenerating ? "Generando..." : "Generar Proyecto"}
-          </Button>
+          <div className="space-y-2">
+            <Button 
+              onClick={handleGenerate} 
+              className="w-full gap-2" 
+              size="lg" 
+              disabled={isGenerating || (user ? storage.getCreationCountThisMonth(user.id) >= 5 : false)}
+            >
+              {isGenerating ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+              {isGenerating ? "Generando..." : "Generar Proyecto"}
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              Proyectos generados este mes: <span className="font-semibold text-foreground">{user ? storage.getCreationCountThisMonth(user.id) : 0} / 5</span>
+            </p>
+          </div>
         </div>
       </div>
     </AppLayout>

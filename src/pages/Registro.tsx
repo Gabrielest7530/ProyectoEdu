@@ -23,13 +23,7 @@ const Registro = () => {
             return;
         }
 
-        const dominiosPermitidos = ["@jaliscoedu.mx", "@sej.gob.mx", ".gob.mx", ".edu.mx"];
-        const esInstitucional = dominiosPermitidos.some((d) => email.toLowerCase().endsWith(d));
 
-        if (!esInstitucional) {
-            toast.error("Solo se permiten correos institucionales oficiales");
-            return;
-        }
 
         setIsLoading(true);
 
@@ -71,7 +65,7 @@ const Registro = () => {
                         <CardTitle className="text-2xl font-bold">Crear Cuenta</CardTitle>
                     </div>
                     <CardDescription>
-                        Regístrate con tu correo institucional para comenzar
+                        Regístrate con tu correo electrónico para comenzar
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -81,13 +75,13 @@ const Registro = () => {
                         <input type="password" name="prevent_autofill_pass" style={{ display: 'none' }} tabIndex={-1} />
 
                         <div className="space-y-2">
-                            <Label htmlFor="email">Correo Institucional</Label>
+                            <Label htmlFor="email">Correo Electrónico</Label>
                             <div className="relative">
                                 <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     id="email"
                                     type="email"
-                                    placeholder="nombre@jaliscoedu.mx"
+                                    placeholder="nombre@gmail.com"
                                     className="pl-10"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}

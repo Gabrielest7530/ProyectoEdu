@@ -27,13 +27,7 @@ const Login = () => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const dominiosPermitidos = ["@jaliscoedu.mx", "@sej.gob.mx", ".gob.mx", ".edu.mx"];
-    const esInstitucional = dominiosPermitidos.some((d) => email.toLowerCase().endsWith(d));
 
-    if (!esInstitucional) {
-      toast.error("Solo se permiten correos institucionales (@jaliscoedu.mx, @sej.gob.mx, .gob.mx o .edu.mx)");
-      return;
-    }
 
     setIsLoading(true);
 
@@ -59,17 +53,11 @@ const Login = () => {
 
   const handleForgotPassword = async () => {
     if (!email) {
-      toast.error("Por favor, ingresa tu correo institucional");
+      toast.error("Por favor, ingresa tu correo electrónico");
       return;
     }
 
-    const dominiosPermitidos = ["@jaliscoedu.mx", "@sej.gob.mx", ".gob.mx", ".edu.mx"];
-    const esInstitucional = dominiosPermitidos.some((d) => email.toLowerCase().endsWith(d));
 
-    if (!esInstitucional) {
-      toast.error("Solo se permiten correos institucionales para recuperación");
-      return;
-    }
 
     setIsRecovering(true);
     try {
@@ -126,7 +114,7 @@ const Login = () => {
             </div>
             <CardTitle className="font-display text-2xl">Iniciar Sesión</CardTitle>
             <CardDescription>
-              Usa tu correo institucional para acceder
+              Usa tu correo electrónico para acceder
             </CardDescription>
           </CardHeader>
 
@@ -138,14 +126,14 @@ const Login = () => {
               <input type="password" name="fakepass" style={{ display: "none" }} />
 
               <div className="space-y-2">
-                <Label htmlFor="email">Correo Institucional</Label>
+                <Label htmlFor="email">Correo Electrónico</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="email"
                     name="email_real"
                     type="email"
-                    placeholder="nombre@jaliscoedu.mx"
+                    placeholder="nombre@gmail.com"
                     className="pl-10"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -202,9 +190,6 @@ const Login = () => {
             </form>
 
             <div className="mt-6 text-center space-y-2">
-              <p className="text-sm text-muted-foreground">
-                Solo se permiten correos institucionales oficiales
-              </p>
 
               <p className="text-sm">
                 ¿No tienes cuenta?{" "}

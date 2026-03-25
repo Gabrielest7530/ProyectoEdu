@@ -17,21 +17,27 @@ import AppLayout from "@/components/AppLayout";
 import ProjectPreview from "@/components/ProjectPreview";
 import { toast } from "sonner";
 import { storage, Project } from "@/lib/storage";
+import { useAuth } from "@/components/AuthProvider";
 
 const MisProyectos = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const { user } = useAuth();
 
   useEffect(() => {
-    // Cargar proyectos al iniciar la página
-    setProjects(storage.getProjects());
-  }, []);
+    // Cargar proyectos al iniciar la página respectivo al usuario logueado
+    if (user) {
+      setProjects(storage.getProjects(user.id));
+    }
+  }, [user]);
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation(); // Avoid opening the project when deleting
-    storage.deleteProject(id);
-    setProjects(storage.getProjects());
-    toast.success("Proyecto eliminado correctamente");
+    if (user) {
+      storage.deleteProject(user.id, id);
+      setProjects(storage.getProjects(user.id));
+      toast.success("Proyecto eliminado correctamente");
+    }
   };
 
   const handleViewProject = (project: Project) => {

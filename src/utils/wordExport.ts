@@ -1,4 +1,4 @@
-import { Document, Packer, Paragraph, HeadingLevel, TextRun } from "docx";
+import { Document, Packer, Paragraph, HeadingLevel, TextRun, AlignmentType, NumberFormat, LevelFormat } from "docx";
 import { saveAs } from "file-saver";
 import type { Project } from "@/lib/storage";
 
@@ -7,16 +7,26 @@ export async function exportProjectToWord(project: any) {
 
     const children: Paragraph[] = [];
 
-    // ===== TÍTULO =====
-    children.push(
-        new Paragraph({
-            text: project.titulo || project.title || "Proyecto sin título",
-            heading: HeadingLevel.TITLE,
-            spacing: { after: 300 },
-        })
-    );
+    const addHeading = (text: string, level: any = HeadingLevel.HEADING_2) => {
+        children.push(new Paragraph({ text, heading: level, spacing: { before: 300, after: 120 } }));
+    };
 
-    // ===== INFORMACIÓN GENERAL =====
+    const addBullet = (text: string) => {
+        children.push(new Paragraph({ text, bullet: { level: 0 }, spacing: { after: 60 } }));
+    };
+
+    const addNumbered = (text: string, i: number) => {
+        children.push(
+            new Paragraph({
+                children: [
+                    new TextRun({ text: `${i}. `, bold: true }),
+                    new TextRun({ text: text })
+                ],
+                spacing: { before: 100, after: 100 }
+            })
+        );
+    };
+
     const addInfoSection = (label: string, value: string) => {
         if (value) {
             children.push(
@@ -31,92 +41,138 @@ export async function exportProjectToWord(project: any) {
         }
     };
 
+    // Header (TÍTULO)
+    children.push(new Paragraph({ text: "PROYECTO DIDÁCTICO · NEM", alignment: AlignmentType.CENTER, spacing: { after: 100 } }));
+    children.push(
+        new Paragraph({
+            text: project.titulo || project.title || "Proyecto sin título",
+            heading: HeadingLevel.TITLE,
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 300 },
+        })
+    );
+
     addInfoSection("Grado", project.grado ? `${project.grado}°` : "");
     addInfoSection("Nivel", project.nivel);
     addInfoSection("Campos Formativos", project.campos?.join(", "));
-    addInfoSection("Metodología", project.metodologia || (project.metodologias?.join(", ")));
-
-    // ===== PROPÓSITO Y JUSTIFICACIÓN =====
+    
+    // Propósito
     if (project.proposito) {
-        children.push(
-            new Paragraph({ text: "Propósito", heading: HeadingLevel.HEADING_2, spacing: { before: 200, after: 120 } }),
-            new Paragraph({ text: project.proposito, spacing: { after: 200 } })
-        );
+        addHeading("Propósito del Proyecto");
+        children.push(new Paragraph({ text: project.proposito, spacing: { after: 200 } }));
     }
 
+    // Ficha Técnica
+    if (project.fichaTecnica) {
+        addHeading("Ficha Técnica del Proyecto");
+        addHeading("Metodología y Evidencia", HeadingLevel.HEADING_3);
+        addBullet(`Metodología Principal: ${project.fichaTecnica.metodologiaPrincipal}`);
+        addBullet(`Producto Final: ${project.fichaTecnica.productoFinal}`);
+        addBullet(`Evaluación: ${project.fichaTecnica.evaluacion}`);
+
+        if (project.fichaTecnica.narrativaGamificacion) {
+            addHeading("Narrativa de Gamificación", HeadingLevel.HEADING_3);
+            children.push(new Paragraph({ text: project.fichaTecnica.narrativaGamificacion.contexto, spacing: { after: 100 } }));
+            project.fichaTecnica.narrativaGamificacion.roles.forEach(addBullet);
+            children.push(new Paragraph({ text: `Mecánicas: ${project.fichaTecnica.narrativaGamificacion.mecanicas}`, spacing: { before: 100, after: 100 } }));
+        }
+    }
+
+    // Justificación
     if (project.justificacion) {
-        children.push(
-            new Paragraph({ text: "Justificación Pedagógica", heading: HeadingLevel.HEADING_2, spacing: { before: 200, after: 120 } }),
-            new Paragraph({ text: project.justificacion, spacing: { after: 200 } })
-        );
+        addHeading("Justificación Pedagógica");
+        children.push(new Paragraph({ text: project.justificacion, spacing: { after: 200 } }));
     }
 
-    // ===== CONTENIDOS Y PDA =====
-    if (project.contenidos?.length > 0) {
-        children.push(
-            new Paragraph({ text: "Contenidos", heading: HeadingLevel.HEADING_2, spacing: { before: 200, after: 120 } })
-        );
-        project.contenidos.forEach((c: string) => {
-            children.push(new Paragraph({ text: c, bullet: { level: 0 } }));
+    // Contextualización
+    if (project.contextualizacion) {
+        addHeading("Contextualización");
+        children.push(new Paragraph({ text: project.contextualizacion, spacing: { after: 200 } }));
+    }
+
+    // Problema
+    if (project.problema) {
+        addHeading("Planteamiento del Problema");
+        children.push(new Paragraph({ text: project.problema, spacing: { after: 200 } }));
+    }
+
+    // Contenidos y PDA por Campo Formativo
+    if (project.contenidosYPDA && project.contenidosYPDA.length > 0) {
+        project.contenidosYPDA.forEach((item: any) => {
+            addHeading(`Campo Formativo: ${item.campo.toUpperCase()}`);
+            addHeading("Contenidos", HeadingLevel.HEADING_3);
+            item.contenidos.forEach(addBullet);
+            addHeading("Procesos de Desarrollo de Aprendizaje (PDA)", HeadingLevel.HEADING_3);
+            item.pda.forEach(addBullet);
         });
+    } else {
+        if (project.contenidos?.length > 0) {
+            addHeading("Contenidos Seleccionados");
+            project.contenidos.forEach(addBullet);
+        }
+        if (project.pda?.length > 0) {
+            addHeading("Procesos de Desarrollo de Aprendizaje");
+            project.pda.forEach(addBullet);
+        }
     }
 
-    if (project.pda?.length > 0) {
-        children.push(
-            new Paragraph({ text: "PDA (Procesos de Desarrollo de Aprendizaje)", heading: HeadingLevel.HEADING_2, spacing: { before: 200, after: 120 } })
-        );
-        project.pda.forEach((p: string) => {
-            children.push(new Paragraph({ text: p, bullet: { level: 0 } }));
-        });
+    // Ejes Articuladores
+    if (project.ejes?.length > 0) {
+        addHeading("Ejes Articuladores");
+        children.push(new Paragraph({ text: project.ejes.join("  •  "), spacing: { after: 200 } }));
     }
 
-    // ===== SECUENCIA DIDÁCTICA (FASES) =====
+    // Metodologías
+    if (project.metodologias?.length > 0) {
+        addHeading("Metodologías Activas (NEM)");
+        project.metodologias.forEach(addBullet);
+    }
+
+    // Secuencia Didáctica (Fases)
     if (project.fases && Array.isArray(project.fases)) {
-        children.push(
-            new Paragraph({
-                text: "Secuencia Didáctica",
-                heading: HeadingLevel.HEADING_2,
-                spacing: { before: 400, after: 200 },
-            })
-        );
-
+        addHeading("Secuencia de Actividades (2 Semanas)");
         project.fases.forEach((fase: any) => {
-            children.push(
-                new Paragraph({
-                    text: `${fase.nombre || "Fase"} (${fase.duracion || ""})`,
-                    heading: HeadingLevel.HEADING_3,
-                    spacing: { before: 200, after: 120 },
-                })
-            );
-
+            addHeading(`${fase.nombre || "Fase"}  —  ${fase.duracion || ""}`, HeadingLevel.HEADING_3);
             if (fase.actividades && Array.isArray(fase.actividades)) {
-                fase.actividades.forEach((activity: string) => {
-                    children.push(
-                        new Paragraph({
-                            text: activity,
-                            bullet: { level: 0 },
-                            spacing: { after: 100 },
-                        })
-                    );
+                fase.actividades.forEach((activity: string, i: number) => {
+                    addNumbered(activity, i + 1);
                 });
             }
         });
     }
 
-    // ===== LIBROS DE TEXTO =====
+    // Libros de Texto
     if (project.librosTexto?.length > 0) {
-        children.push(
-            new Paragraph({ text: "Vinculación con Libros de Texto", heading: HeadingLevel.HEADING_2, spacing: { before: 300, after: 120 } })
-        );
+        addHeading("Libros de Texto Gratuitos Sugeridos");
         project.librosTexto.forEach((item: any) => {
-            children.push(new Paragraph({
-                children: [new TextRun({ text: item.campo, bold: true })],
-                spacing: { before: 100 }
-            }));
-            item.libros.forEach((libro: string) => {
-                children.push(new Paragraph({ text: libro, bullet: { level: 0 } }));
-            });
+            addHeading(item.campo, HeadingLevel.HEADING_3);
+            item.libros.forEach(addBullet);
         });
+    }
+
+    // Estrategia Nacional
+    if (project.estrategiaNacional) {
+        addHeading("Estrategia Nacional SEP");
+        children.push(new Paragraph({ text: project.estrategiaNacional, spacing: { after: 200 } }));
+    }
+
+    // Inclusión
+    if (project.inclusion?.length > 0) {
+        addHeading("Inclusión y Diversidad");
+        project.inclusion.forEach(addBullet);
+    }
+
+    // Evaluación
+    if (project.evaluacion) {
+        addHeading("Evaluación");
+        addHeading("Productos Finales", HeadingLevel.HEADING_3);
+        if (project.productos) project.productos.forEach(addBullet);
+        
+        addHeading("Evaluación Formativa", HeadingLevel.HEADING_3);
+        children.push(new Paragraph({ text: project.evaluacion.formativa, spacing: { after: 100 } }));
+        
+        addHeading("Criterios de Evaluación", HeadingLevel.HEADING_3);
+        if (project.evaluacion.criterios) project.evaluacion.criterios.forEach(addBullet);
     }
 
     const doc = new Document({

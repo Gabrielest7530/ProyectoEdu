@@ -125,6 +125,23 @@ export function exportProjectToPDF(project: any) {
     y += SECTION_GAP - 4;
   }
 
+  // ── Ficha Técnica ──
+  if (project.fichaTecnica) {
+    y = addSectionTitle(doc, y, "Ficha Técnica del Proyecto");
+    y = addSubtitle(doc, y, "Metodología y Evidencia");
+    y = addBulletList(doc, y, [
+      `Metodología Principal: ${project.fichaTecnica.metodologiaPrincipal}`,
+      `Producto Final: ${project.fichaTecnica.productoFinal}`,
+      `Evaluación: ${project.fichaTecnica.evaluacion}`
+    ]);
+    y += 2;
+    y = addSubtitle(doc, y, "Narrativa de Gamificación");
+    y = addParagraph(doc, y, project.fichaTecnica.narrativaGamificacion.contexto);
+    y = addBulletList(doc, y, project.fichaTecnica.narrativaGamificacion.roles);
+    y = addParagraph(doc, y, `Mecánicas: ${project.fichaTecnica.narrativaGamificacion.mecanicas}`);
+    y += SECTION_GAP - 4;
+  }
+
   // ── Justificación ──
   y = addSectionTitle(doc, y, "Justificación Pedagógica");
   y = addParagraph(doc, y, project.justificacion);
@@ -140,15 +157,32 @@ export function exportProjectToPDF(project: any) {
   y = addParagraph(doc, y, project.problema);
   y += SECTION_GAP - 4;
 
-  // ── Contenidos ──
-  y = addSectionTitle(doc, y, "Contenidos Seleccionados");
-  y = addBulletList(doc, y, project.contenidos);
-  y += SECTION_GAP - 4;
+  // ── Contenidos y PDA por Campo Formativo ──
+  if (project.contenidosYPDA && project.contenidosYPDA.length > 0) {
+    for (const item of project.contenidosYPDA) {
+      y = addSectionTitle(doc, y, `Campo Formativo: ${item.campo.toUpperCase()}`);
 
-  // ── PDA ──
-  y = addSectionTitle(doc, y, "Procesos de Desarrollo de Aprendizaje");
-  y = addBulletList(doc, y, project.pda);
-  y += SECTION_GAP - 4;
+      y = addSubtitle(doc, y, "Contenidos");
+      y = addBulletList(doc, y, item.contenidos);
+      y += 2;
+
+      y = addSubtitle(doc, y, "Procesos de Desarrollo de Aprendizaje (PDA)");
+      y = addBulletList(doc, y, item.pda);
+      y += SECTION_GAP - 2;
+    }
+  } else {
+    // Fallback para proyectos anteriores
+    if (project.contenidos?.length) {
+      y = addSectionTitle(doc, y, "Contenidos Seleccionados");
+      y = addBulletList(doc, y, project.contenidos);
+      y += SECTION_GAP - 4;
+    }
+    if (project.pda?.length) {
+      y = addSectionTitle(doc, y, "Procesos de Desarrollo de Aprendizaje");
+      y = addBulletList(doc, y, project.pda);
+      y += SECTION_GAP - 4;
+    }
+  }
 
   // ── Ejes Articuladores ──
   y = addSectionTitle(doc, y, "Ejes Articuladores");
